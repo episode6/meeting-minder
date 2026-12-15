@@ -151,6 +151,34 @@ class ShareDaySideEffectsTest {
     }
 
     @Test
+    fun shareDay_listsTheBusyTimesInTimeOrder_whateverOrderTheyWerePickedIn() = runTest {
+        val lunch = testCalendarEvent(3, at(12), at(13), title = "Lunch")
+        val retro = testCalendarEvent(4, at(14), at(14, 55), title = "Retro")
+        val dayPlanDao = FakeDayPlanDao(selections = listOf(selection(retro), selection(standup), selection(lunch)))
+
+        val text = dayPlanDao.shareText(state = loaded(retro, standup, lunch))
+
+        assertThat(text).isEqualTo("Mon Sep 14 — I'm in meetings:\n• 9:00 – 9:30 AM\n• 12:00 – 1:00 PM\n• 2:00 – 2:55 PM\nFree the rest of the day.")
+    }
+
+    @Test
+    fun shareDay_leavesOutAPickWhoseMeetingMovedToAnotherDay() = runTest {
+        // picked at 2:00 today, then moved to 2:00 tomorrow: AlarmMaintainer re-times the pick
+        // to tomorrow's time, and today's load no longer has the meeting
+        val playtest = testCalendarEvent(3, at(14), at(14, 30), title = "Playtest")
+        val movedPick = selection(playtest).copy(
+            beginMillis = playtest.begin.plusSeconds(86_400).toEpochMilli(),
+            endMillis = playtest.end.plusSeconds(86_400).toEpochMilli(),
+        )
+        val dayPlanDao = FakeDayPlanDao(selections = listOf(selection(standup), movedPick))
+
+        val text = dayPlanDao.shareText(state = loaded(standup))
+
+        assertThat(text).isEqualTo("Mon Sep 14 — I'm in meetings:\n• 9:00 – 9:30 AM\nFree the rest of the day.")
+        assertThat(decodeBusyRanges(dayPlanDao.plansFlow.value.single().sharedSnapshot!!)).isEqualTo(listOf(BusyRange(standup.begin, standup.end)))
+    }
+
+    @Test
     fun shareDay_recordsAChangeSnapshotOfEveryEventOnTheDay_selectedOrNot() = runTest {
         val dayPlanDao = FakeDayPlanDao(selections = listOf(selection(standup)))
         val changeSnapshotDao = FakeChangeSnapshotDao()

@@ -690,6 +690,21 @@ class DayViewModelTest {
     }
 
     @Test
+    fun changeBanner_isNull_whenTheOnlyOtherPickMovedToAnotherDay() {
+        // AlarmMaintainer re-times a pick to wherever its meeting went, so a meeting moved to
+        // tomorrow leaves today's pick holding tomorrow's time; the share leaves it out, and
+        // so must the comparison, or the banner never clears after a re-share
+        val movedToTomorrow = designReview.toSelectedEventForTest().copy(begin = at(tomorrow, 14), end = at(tomorrow, 15))
+        val state = AppState(
+            anchorDate = today,
+            eventsByDay = mapOf(today to DayEvents(today, listOf(standup), loadedAt)),
+            dayPlans = mapOf(today to sharedStandup.copy(selected = sharedStandup.selected + (designReview.key to movedToTomorrow))),
+        )
+
+        assertThat(state.toDayUiState(now, zone).changeBanner).isNull()
+    }
+
+    @Test
     fun changeBanner_waitsForTheDayToLoad_beforeComparingTheSelection() {
         val state = AppState(anchorDate = today, dayPlans = mapOf(today to sharedStandup.copy(selected = emptyMap())))
 

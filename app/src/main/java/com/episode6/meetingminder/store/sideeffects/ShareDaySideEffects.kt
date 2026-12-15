@@ -54,7 +54,8 @@ private const val TAG = "MeetingMinderShare"
  * (TODO.md §4.2/§4.3). [ShareDay] formats the day's *selected* events into busy-range text
  * with [ScheduleTextFormatter] ([selectedBusyRanges]: each selection's freshly loaded
  * begin/end when the provider still has the event, its stored `selected_event` times
- * otherwise), records `day_plan.shared_at`/`shared_snapshot` (the merged ranges) and the
+ * otherwise, and neither when that time doesn't reach into the day: a pick whose meeting
+ * moved to another day is re-timed there by `AlarmMaintainer`), records `day_plan.shared_at`/`shared_snapshot` (the merged ranges) and the
  * `change_snapshot` baseline (every event on the day — selected or not, meeting or not —
  * that `monitor/ChangeDetector` compares a fresh read against), restarts monitoring
  * ([ChangeMonitor.onShareChanged], which also cancels the day's notification), then hands
@@ -119,6 +120,8 @@ interface ShareDaySideEffects {
                     }
                     val selections = dayPlanDao.selectedEventsOn(date)
                     val busyRanges = selectedBusyRanges(
+                        date,
+                        clock.zone,
                         selections.associate { it.key to BusyRange(Instant.ofEpochMilli(it.beginMillis), Instant.ofEpochMilli(it.endMillis)) },
                         events.orEmpty(),
                     )
