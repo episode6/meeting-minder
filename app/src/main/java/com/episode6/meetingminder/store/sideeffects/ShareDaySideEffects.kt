@@ -119,6 +119,8 @@ interface ShareDaySideEffects {
                     }
                     val selections = dayPlanDao.selectedEventsOn(date)
                     val busyRanges = selectedBusyRanges(
+                        date,
+                        clock.zone,
                         selections.associate { it.key to BusyRange(Instant.ofEpochMilli(it.beginMillis), Instant.ofEpochMilli(it.endMillis)) },
                         events.orEmpty(),
                     )

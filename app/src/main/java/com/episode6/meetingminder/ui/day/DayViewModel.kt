@@ -227,7 +227,7 @@ internal fun AppState.changeBannerFor(date: LocalDate, zone: ZoneId): ScheduleCh
     val changes = scheduleChanges.filter { it.date == date }
     val events = eventsByDay[date]?.events
     val selectionChanged = events != null && plan.sharedSnapshot != null &&
-        selectedBusyRanges(plan.selected.mapValues { (_, selection) -> BusyRange(selection.begin, selection.end) }, events) != plan.sharedSnapshot
+        selectedBusyRanges(date, zone, plan.selected.mapValues { (_, selection) -> BusyRange(selection.begin, selection.end) }, events) != plan.sharedSnapshot
     return if (changes.isEmpty() && !selectionChanged) null else ScheduleChangeBannerState(changes.map { it.toLine(zone) })
 }
 
