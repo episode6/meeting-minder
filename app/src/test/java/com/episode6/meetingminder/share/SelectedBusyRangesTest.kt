@@ -50,7 +50,17 @@ class SelectedBusyRangesTest {
     }
 
     @Test
-    fun leavesOutAFreshTimeOnAnotherDay_andARangeEndingAtMidnight() {
+    fun leavesOutAFreshTimeOnAnotherDay() {
+        val tomorrow = today.plusDays(1)
+        val event = testCalendarEvent(1, at(14), at(14, 30))
+        val movedTomorrow = event.copy(begin = at(tomorrow, 14), end = at(tomorrow, 14, 30))
+        val picks = mapOf(event.key to BusyRange(event.begin, event.end))
+
+        assertThat(selectedBusyRanges(today, zone, picks, listOf(movedTomorrow))).isEmpty()
+    }
+
+    @Test
+    fun leavesOutARangeEndingAtTheDaysMidnight() {
         val yesterday = today.minusDays(1)
         val endsAtMidnight = testCalendarEvent(1, at(yesterday, 23), at(today, 0))
         val picks = mapOf(endsAtMidnight.key to BusyRange(endsAtMidnight.begin, endsAtMidnight.end))
